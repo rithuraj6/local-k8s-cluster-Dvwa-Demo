@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dvwa-web
+  namespace: dvwa
+  labels:
+    app: dvwa
+    tier: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dvwa
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        app: dvwa
+        tier: frontend
+    spec:
+      containers:
+        - name: dvwa
+          image: vulnerables/web-dvwa:latest
+          ports:
+            - containerPort: 80
+          env:
+            - name: DB_SERVER
+              value: "dvwa-db"
+            - name: DB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: dvwa-db-secret
+                  key: MYSQL_DATABASE
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dvwa-db-secret
+                  key: MYSQL_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dvwa-db-secret
+                  key: MYSQL_PASSWORD
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dvwa-web
+  namespace: dvwa
+spec:
+  type: NodePort
+  selector:
+    app: dvwa
+    tier: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

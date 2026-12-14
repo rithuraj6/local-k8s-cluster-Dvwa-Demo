@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dvwa-db
+  namespace: dvwa
+  labels:
+    app: dvwa
+    tier: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dvwa
+      tier: database
+  template:
+    metadata:
+      labels:
+        app: dvwa
+        tier: database
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:10.11
+          ports:
+            - containerPort: 3306
+          envFrom:
+            - secretRef:
+                name: dvwa-db-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dvwa-db
+  namespace: dvwa
+spec:
+  type: ClusterIP
+  selector:
+    app: dvwa
+    tier: database
+  ports:
+    - port: 3306
+      targetPort: 3306
